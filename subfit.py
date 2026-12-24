@@ -49,15 +49,21 @@ def run(cmd, timeout):
 
 
 def sub_window(job, start):
-    """Speech mask from the embedded text subtitle, or None."""
+    """Speech mask from the embedded subtitle, or None."""
     out = run(['ffprobe', '-v', 'error', *job['net'], '-select_streams', str(job['sub_index']),
-               '-read_intervals', f'{start}%+{WIN}', '-show_entries', 'packet=pts_time,duration_time',
+               '-read_intervals', f'{start}%+{WIN}', '-show_entries', 'packet=pts_time,duration_time,size',
                '-of', 'csv=p=0', job['url']], 60).decode()
     sig, n = [0.0] * int(WIN / BIN), 0
-    for line in out.splitlines():
+    lines = [line.split(',') for line in out.splitlines()]
+    if job.get('sub_image'):
+        # PGS has no durations: a picture stays until the next packet, and a tiny packet only clears the screen
+        lines = [x for x in lines if len(x) > 2 and x[0] != 'N/A' and x[2].isdigit()]
+        ends = [x[0] for x in lines[1:]] + [start + WIN]
+        lines = [(x[0], float(e) - float(x[0])) for x, e in zip(lines, ends) if int(x[2]) >= 100]
+    for x in lines:
         try:
-            a, d = [float(x) for x in line.strip(',').split(',')[:2]]
-        except ValueError:
+            a, d = float(x[0]), float(x[1])
+        except (ValueError, IndexError):
             continue
         i, j = max(0, int((a - start) / BIN)), min(len(sig), int((a + min(d, 10) - start) / BIN))
         if i < j:
@@ -148,6 +154,7 @@ else:
     NUVIO = os.path.expanduser('~/.var/app/com.nuvio.media.desktop/config/nuvio/')
     CACHE = os.path.expanduser('~/.cache/nuvio-subfit/')
 TEXT = {'subrip', 'ass', 'ssa', 'webvtt', 'mov_text', 'text'}
+IMAGE = 'hdmv_pgs_subtitle'     # cannot be read, but its timing is as good a reference as text
 LANGS = {k: tuple(v.split()) for k, v in {
     'ar': 'ar ara arabic', 'bg': 'bg bul bulgarian', 'cs': 'cs cze ces czech', 'da': 'da dan danish',
     'de': 'de ger deu german', 'el': 'el gre ell greek', 'en': 'en eng english', 'es': 'es spa spl spanish',
@@ -263,13 +270,14 @@ def probe(job):
 
 
 def streams(job, st):
-    text = [s for s in st if s['codec_type'] == 'subtitle' and s['codec_name'] in TEXT
+    refs = [s for s in st if s['codec_type'] == 'subtitle' and s['codec_name'] in (*TEXT, IMAGE)
             and not s.get('disposition', {}).get('forced')
             and 'forced' not in s.get('tags', {}).get('title', '').lower()]
     lang = lambda s: s.get('tags', {}).get('language', '').lower()
-    job['own'] = next((s['index'] for s in text if lang(s) in LANGS.get(job['lang'], (job['lang'],))), None)
-    text.sort(key=lambda s: lang(s) not in LANGS['en'])
-    job['sub_index'] = text[0]['index'] if text else None
+    job['own'] = next((s['index'] for s in refs if s['codec_name'] in TEXT and lang(s) in LANGS.get(job['lang'], (job['lang'],))), None)
+    refs.sort(key=lambda s: (s['codec_name'] == IMAGE, lang(s) not in LANGS['en']))
+    job['sub_index'] = refs[0]['index'] if refs else None
+    job['sub_image'] = bool(refs) and refs[0]['codec_name'] == IMAGE
     audio = [s for s in st if s['codec_type'] == 'audio']
     job['center'] = bool(audio) and re.match(r'[5-7]\.1', audio[0].get('channel_layout', '')) is not None
 
