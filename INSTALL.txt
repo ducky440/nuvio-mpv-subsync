@@ -1,5 +1,7 @@
 NUVIO-MPV-SUBSYNC - INSTALLATION
 
+This guide is for Linux. The Windows guide is at the end.
+
 1) Install the required programs
    Arch-based:      sudo pacman -S mpv ffmpeg python git
    Debian/Ubuntu:   sudo apt install mpv ffmpeg python3 git
@@ -37,3 +39,19 @@ UNINSTALL
    Delete ~/.config/mpv/nuvio and ~/.cache/nuvio-subfit.
    Undo the permissions given to Nuvio:
    flatpak override --user --nofilesystem=/tmp --no-talk-name=org.freedesktop.Flatpak com.nuvio.media.desktop
+
+
+WINDOWS (NOT TESTED ON A REAL WINDOWS COMPUTER YET)
+   1) Install Nuvio Desktop, open it once, then close it.
+   2) Download this project as a ZIP, extract all of it and double-click install.bat.
+   3) Answer the questions, then open Nuvio and play something.
+
+   If Windows shows a warning for install.bat: "More info" > "Run anyway".
+
+   No message appears in mpv:
+   - In Nuvio's playback settings, "External Player" must be on and mpv selected.
+   - This folder must exist: %APPDATA%\mpv\scripts\nuvio-subsync
+     (with a portable mpv: portable_config\scripts\nuvio-subsync next to mpv.exe)
+   - Run install.bat again; it is safe to repeat.
+
+   Uninstall: run uninstall.bat.

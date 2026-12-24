@@ -1,15 +1,25 @@
 -- Finds subtitles in Nuvio's preferred language, times them to the playing video and selects them.
--- Loaded only from nuvio.conf. Alt+s runs it again.
+-- Linux: loaded only from nuvio.conf. Windows: installed as an mpv script, active only when Nuvio opened mpv.
+-- Alt+s runs it again.
 -- y: press when a line starts, then pick that line; the subtitle moves to match.
 local utils = require 'mp.utils'
 local input = require 'mp.input'
-local dir = mp.get_script_directory() or (debug.getinfo(1, 'S').source:match('^@(.*)/') or '.')
+local windows = mp.get_property('platform') == 'windows'
+-- Nuvio on Windows gives every mpv it opens a pipe with this name
+if windows and not mp.get_property('input-ipc-server', ''):match('^\\\\.\\pipe\\mpv%-%x+%-%x+%-') then return end
+local dir = mp.get_script_directory() or (debug.getinfo(1, 'S').source:match('^@(.*)[/\\]') or '.')
+local python = windows and dir .. '/python/python.exe' or 'python3'
 local running, timer
 local manual           -- {at, delay}: the user has set the timing by hand
 local turns = {}       -- where the automatic offset changes; a correction ends there
 local auto_file        -- the automatically timed subtitle
 local span             -- {from, to, delay}: a correction on top of the automatic timing
-local quick = os.tmpname()
+local quick
+if windows then
+    quick = ('%s\\subfit-%d.srt'):format(os.getenv('TEMP') or '.', mp.get_property_number('pid', 0))
+else
+    quick = os.tmpname()
+end
 os.remove(quick)
 
 local function drop_quick()
@@ -123,7 +133,7 @@ local function fit(force)
     local id
     id = mp.command_native_async({
         name = 'subprocess', playback_only = true, capture_stdout = true, capture_stderr = true,
-        args = { 'python3', '-I', dir .. '/subfit.py' }, stdin_data = utils.format_json(job),
+        args = { python, '-I', dir .. '/subfit.py' }, stdin_data = utils.format_json(job),
     }, function(ok, res)
         if running == id then running = nil end
         if not ok or not res or res.killed_by_us or mp.get_property('path') ~= url then return end

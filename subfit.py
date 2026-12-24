@@ -15,6 +15,10 @@ QUICK = 50.0          # seconds sampled around the playback position first
 CUE = re.compile(r'(?:(\d+):)?(\d+):(\d+)[.,](\d+)\s*-->\s*(?:(\d+):)?(\d+):(\d+)[.,](\d+)[^\n]*\n(.*?)(?=\n\s*\n|\Z)', re.S)
 
 
+WINDOWS = os.name == 'nt'
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
 def parse(path, lang=''):
     raw = open(path, 'rb').read()
     for enc in ('utf-8-sig', CODEPAGE.get(lang, 'cp1252')):
@@ -33,9 +37,13 @@ def parse(path, lang=''):
 
 
 def run(cmd, timeout):
+    own = os.path.join(HERE, 'ffmpeg', cmd[0] + '.exe')     # the copy the Windows installer downloads
+    if WINDOWS and os.path.exists(own):
+        cmd = [own, *cmd[1:]]
     try:
         return subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.DEVNULL, timeout=timeout).stdout
+                              stderr=subprocess.DEVNULL, timeout=timeout,
+                              creationflags=subprocess.CREATE_NO_WINDOW if WINDOWS else 0).stdout
     except subprocess.TimeoutExpired:
         return b''
 
@@ -133,8 +141,12 @@ def viterbi(curves, base, slope):
     return path[::-1]
 
 
-NUVIO = os.path.expanduser('~/.var/app/com.nuvio.media.desktop/config/nuvio/')
-CACHE = os.path.expanduser('~/.cache/nuvio-subfit/')
+if WINDOWS:
+    NUVIO = os.path.join(os.environ.get('APPDATA', ''), 'Nuvio', '')
+    CACHE = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'nuvio-subfit', '')
+else:
+    NUVIO = os.path.expanduser('~/.var/app/com.nuvio.media.desktop/config/nuvio/')
+    CACHE = os.path.expanduser('~/.cache/nuvio-subfit/')
 TEXT = {'subrip', 'ass', 'ssa', 'webvtt', 'mov_text', 'text'}
 LANGS = {k: tuple(v.split()) for k, v in {
     'ar': 'ar ara arabic', 'bg': 'bg bul bulgarian', 'cs': 'cs cze ces czech', 'da': 'da dan danish',
@@ -461,10 +473,10 @@ def main(job):
 if __name__ == '__main__':
     import tempfile
     with tempfile.TemporaryDirectory(prefix='subfit-') as tmp:
-        real = json.load(sys.stdin)
+        real = json.loads(sys.stdin.buffer.read())        # always UTF-8, whatever the system code page is
         real['tmp'] = tmp
         try:
             res = main(real)
         except Exception as e:
             res = {'ok': False, 'error': type(e).__name__}
-    print(json.dumps(res, ensure_ascii=False))
+    sys.stdout.buffer.write(json.dumps(res, ensure_ascii=False).encode() + b'\n')
