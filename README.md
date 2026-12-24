@@ -5,8 +5,8 @@ It finds subtitles in your language, times them to the exact video you are playi
 
 Unofficial: not affiliated with Nuvio or mpv.
 
-> **Windows support has not been tested on a real Windows computer yet.** The installer logic was only tried on Linux with a
-> simulated Windows folder layout. If you try it, please [open an issue](https://github.com/ducky440/nuvio-mpv-subsync/issues) and say how it went.
+> **Windows support is new.** It has been tried on one Windows 11 computer with mpv 0.42, on two TV episodes.
+> If something does not work, please [open an issue](https://github.com/ducky440/nuvio-mpv-subsync/issues) and say what happened.
 
 ## What it does
 
@@ -22,7 +22,8 @@ Unofficial: not affiliated with Nuvio or mpv.
 **Linux:** Nuvio Desktop installed with Flatpak, `mpv` 0.38 or newer, `ffmpeg` and `python3`. No Python packages are needed.
 Tested with Nuvio 0.1.45-beta and mpv 0.42.
 
-**Windows (untested):** 64-bit Windows 10 (1903) or newer and Nuvio Desktop. The installer downloads whatever else is missing.
+**Windows:** 64-bit Windows 10 (1903) or newer and Nuvio Desktop. The installer downloads whatever else is missing.
+Tried on Windows 11 only.
 
 ## Install on Linux
 
@@ -45,7 +46,7 @@ Step-by-step guide and troubleshooting: [INSTALL.txt](INSTALL.txt)
 > **Permission note:** the installer gives Nuvio access to `org.freedesktop.Flatpak`. It is needed to start the mpv on your
 > system, but it also means Nuvio can run commands outside its sandbox.
 
-## Install on Windows (untested)
+## Install on Windows
 
 1. Install Nuvio Desktop and open it at least once, then close it.
 2. On this page choose **Code > Download ZIP** and extract the whole ZIP.

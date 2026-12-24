@@ -219,8 +219,8 @@ function Install-Script($mpv) {
 
 function Install-All {
     if (-not [Environment]::Is64BitOperatingSystem) { throw (T '64 bit Windows gerekli.' '64-bit Windows is required.') }
-    Say (T 'NOT: Windows sürümü henüz gerçek bir Windows bilgisayarda denenmedi.' `
-           'NOTE: the Windows version has not been tried on a real Windows computer yet.') Yellow
+    Say (T 'NOT: Windows sürümü yeni; şimdilik yalnızca bir Windows 11 bilgisayarda denendi.' `
+           'NOTE: the Windows version is new; so far it has been tried on one Windows 11 computer.') Yellow
     $auto = Ask (T 'Nuvio ve mpv ayarları otomatik yapılsın mı?' 'Set up Nuvio and mpv automatically?')
 
     $mpv = Find-Mpv

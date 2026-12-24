@@ -41,7 +41,7 @@ UNINSTALL
    flatpak override --user --nofilesystem=/tmp --no-talk-name=org.freedesktop.Flatpak com.nuvio.media.desktop
 
 
-WINDOWS (NOT TESTED ON A REAL WINDOWS COMPUTER YET)
+WINDOWS (TRIED ON ONE WINDOWS 11 COMPUTER)
    1) Install Nuvio Desktop, open it once, then close it.
    2) Download this project as a ZIP, extract all of it and double-click install.bat.
    3) Answer the questions, then open Nuvio and play something.
