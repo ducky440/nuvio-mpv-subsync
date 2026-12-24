@@ -1,0 +1,39 @@
+NUVIO-MPV-SUBSYNC - INSTALLATION
+
+1) Install the required programs
+   Arch-based:      sudo pacman -S mpv ffmpeg python git
+   Debian/Ubuntu:   sudo apt install mpv ffmpeg python3 git
+   mpv must be 0.38 or newer (check with: mpv --version).
+   Nuvio Desktop must be installed with Flatpak and opened at least once.
+
+2) Download and install the tool
+   git clone https://github.com/ducky440/nuvio-mpv-subsync.git
+   cd nuvio-mpv-subsync
+   ./install.sh
+
+3) Close and reopen Nuvio. In the playback settings:
+   - Turn on "External Player".
+   - Under "External Player App", pick "Choose custom player..." and select:
+     ~/.var/app/com.nuvio.media.desktop/data/host-player/mpv
+     (.var is a hidden folder; Ctrl+H shows it in most file dialogs.)
+   - Set your preferred subtitle language.
+
+4) Play something
+   "Syncing subtitles..." appears. The subtitle is first timed to the current scene,
+   then the whole video is fitted in the background.
+
+IF A SCENE IS OFF
+   Press y just as a line is spoken, pick the line you heard with the arrow keys, press Enter.
+   Esc cancels. Alt+s runs the whole sync again.
+
+TROUBLESHOOTING
+   - No message appears: ~/.config/mpv/nuvio.conf must contain a script= line.
+   - mpv does not open: run install.sh again, then fully close and reopen Nuvio.
+   - "No confident match": no suitable subtitle was found, or the match was weak.
+     Select a subtitle with j and time it by hand with y.
+
+UNINSTALL
+   Remove the script= line from ~/.config/mpv/nuvio.conf.
+   Delete ~/.config/mpv/nuvio and ~/.cache/nuvio-subfit.
+   Undo the permissions given to Nuvio:
+   flatpak override --user --nofilesystem=/tmp --no-talk-name=org.freedesktop.Flatpak com.nuvio.media.desktop

@@ -1,0 +1,48 @@
+NUVIO-MPV-SUBSYNC: A TOOL THAT TIMES SUBTITLES TO THE VIDEO BY ITSELF
+
+This text explains what the tool is, which problem it solves and how it works. It can be used as a NotebookLM source.
+
+WHAT IT IS
+nuvio-mpv-subsync is a subtitle sync tool for videos that Nuvio Desktop opens in the mpv player on Linux. It has two parts:
+a Lua script that runs inside mpv and a Python program that does the calculation. It was built with Claude Code to solve a
+real everyday problem.
+
+THE PROBLEM
+Subtitles found online are often made for another release of the video (DVD, TV broadcast, web), so they appear too early or
+too late. The error is not always constant: in one test episode the subtitle was nearly right at the start and 4.75 seconds
+off near the end. A single delay setting cannot fix that. In addition, the Nuvio version examined passes at most three
+subtitles to an external player, and some of those can be broken.
+
+HOW IT WORKS
+1. Collecting: subtitles in the preferred language are downloaded from the addons installed in Nuvio. Broken and duplicate
+   files are dropped.
+2. Quick adjustment: about 50 seconds of audio around the current scene are read. The moments with speech are compared with
+   the moments a subtitle is on screen, and the best matching offset is used.
+3. Full fit: samples are taken across the video and an offset is calculated for each region. More samples are taken where the
+   offset changes. A method called Viterbi decoding penalises unnecessary jumps.
+4. Checking: if the video has an embedded text subtitle, it is used as the reference and the result is checked against the
+   audio. If they disagree, the audio is used instead. This matters because in one test episode the embedded subtitle itself
+   was out of sync.
+5. Confidence limit: when the match is weak, the subtitle is left alone. In tests, subtitles from the wrong episode were
+   rejected.
+
+MANUAL CORRECTION
+The user presses y as a line is spoken, picks that line from a list, and the subtitle moves to match. The idea comes from the
+capture feature in Nuvio's own player. It works together with the automatic timing: a correction applies only to the stretch
+that was wrong.
+
+TEST RESULTS
+- Episode A: the error dropped from up to 4.75 seconds to at most 0.15 seconds, measured in blocks of about 2.5 minutes.
+- Episode B: 0.22 seconds on average and at most 0.60 seconds remained.
+- Episode C: most of the episode measured as in sync, but the viewer still noticed short stretches of drift.
+- The first adjustment took about 13-18 seconds and the full fit about 70 seconds on a 4 GB file.
+
+LIMITS
+It was tested on a handful of TV episodes with Turkish subtitles. Films, very large files and other languages are untested.
+A few lines can be off where the offset jumps. There is no result if no subtitle exists in the chosen language or there is
+very little speech. It supports only Linux and the Flatpak version of Nuvio.
+
+HOW IT DIFFERS FROM SIMILAR TOOLS
+alass and ffsubsync are established subtitle alignment programs. On one test episode ffsubsync left errors of up to 1.7-2.9
+seconds, while alass did well. This tool differs in that it finds the subtitles itself for streams opened from Nuvio, works
+without downloading the whole video, and combines automatic timing with manual correction.
