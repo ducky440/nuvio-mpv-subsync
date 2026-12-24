@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fit subtitles to a (streamed) video by sampling a few windows of it.
 
-Reads a JSON job on stdin: {url, duration, subs:[paths], out, mode:auto|subs|audio, sub_index, headers}
+Reads a JSON job on stdin, or from the file given as argument (deleted after reading): {url, duration, subs:[paths], out, mode:auto|subs|audio, sub_index, headers}
 Prints a JSON result: {ok, file, source, method, offsets, score} or {ok:false, error}
 """
 import array, bisect, hashlib, json, os, re, subprocess, sys, time, unicodedata
@@ -297,8 +297,10 @@ def prepare(job):
         job['url'] = direct(job)
         near = ex.submit(audio_window, job, at, QUICK)
         found = video_id(page, job['title'])
+        # Nuvio can forward subtitles as links; candidates() downloads those from the same addons
+        job['subs'] = [p for p in job.get('subs', []) if os.path.exists(p)]
         if found:
-            job['subs'] = job.get('subs', []) + candidates(*found, name, job['size'], job['lang'], job['tmp'])
+            job['subs'] += candidates(*found, name, job['size'], job['lang'], job['tmp'])
         if job.get('quick'):
             quick(job, near.result(), at)
     return None
@@ -472,8 +474,14 @@ def main(job):
 
 if __name__ == '__main__':
     import tempfile
+    if len(sys.argv) > 1:
+        with open(sys.argv[1], 'rb') as fh:
+            data = fh.read()
+        os.unlink(sys.argv[1])
+    else:
+        data = sys.stdin.buffer.read()
     with tempfile.TemporaryDirectory(prefix='subfit-') as tmp:
-        real = json.loads(sys.stdin.buffer.read())        # always UTF-8, whatever the system code page is
+        real = json.loads(data)        # always UTF-8, whatever the system code page is
         real['tmp'] = tmp
         try:
             res = main(real)

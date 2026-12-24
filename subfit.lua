@@ -15,6 +15,7 @@ local turns = {}       -- where the automatic offset changes; a correction ends 
 local auto_file        -- the automatically timed subtitle
 local span             -- {from, to, delay}: a correction on top of the automatic timing
 local quick
+local runs = 0
 if windows then
     quick = ('%s\\subfit-%d.srt'):format(os.getenv('TEMP') or '.', mp.get_property_number('pid', 0))
 else
@@ -130,11 +131,23 @@ local function fit(force)
         tracks = mp.get_property_native('track-list'), url = url, title = mp.get_property('media-title', ''), force = force }
     if #subs > 0 then job.subs = subs end
     mp.osd_message('Syncing subtitles…', 4)
+    local args, data, job_file = { python, '-I', dir .. '/subfit.py' }, utils.format_json(job), nil
+    if windows then
+        -- mpv does not pass stdin_data on Windows, so the job goes through a file that subfit.py deletes
+        runs = runs + 1
+        job_file = ('%s.%d.json'):format(quick, runs)
+        local fh = io.open(job_file, 'wb')
+        if not fh then mp.msg.error('subfit: cannot write ' .. job_file) return end
+        fh:write(data)
+        fh:close()
+        args[4], data = job_file, nil
+    end
     local id
     id = mp.command_native_async({
         name = 'subprocess', playback_only = true, capture_stdout = true, capture_stderr = true,
-        args = { python, '-I', dir .. '/subfit.py' }, stdin_data = utils.format_json(job),
+        args = args, stdin_data = data,
     }, function(ok, res)
+        if job_file then os.remove(job_file) end
         if running == id then running = nil end
         if not ok or not res or res.killed_by_us or mp.get_property('path') ~= url then return end
         local r = utils.parse_json(res.stdout or '') or {}
@@ -169,7 +182,7 @@ local function fit(force)
             mp.commandv('sub-add', r.file, 'select', 'Synced', r.lang or '')
             if not had_quick then mp.osd_message('Synced subtitle ready', 4) end
         else
-            mp.msg.warn('subfit: ' .. (r.error or 'failed'))
+            mp.msg.warn('subfit: ' .. (r.error or 'failed ' .. (res.stderr or '')))
             if not had_quick then mp.osd_message('No confident match, subtitle left as it was', 6) end
         end
     end)
