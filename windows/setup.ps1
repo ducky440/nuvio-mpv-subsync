@@ -1,6 +1,7 @@
 ﻿# Installs (or with -Uninstall removes) the subtitle sync for the mpv that Nuvio opens on Windows.
+# -Update gets the newest version from GitHub; -ScriptOnly installs the script without any questions.
 # Needs no administrator rights. Safe to run again.
-param([switch]$Uninstall)
+param([switch]$Uninstall, [switch]$Update, [switch]$ScriptOnly)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -212,6 +213,7 @@ function Install-Script($mpv) {
         Get-Package 'ffmpeg' $ffmpeg '/bin/(ffmpeg|ffprobe)\.exe$'
     }
     Copy-Item -LiteralPath (Join-Path $root 'subfit.py') (Join-Path $target 'subfit.py') -Force
+    Copy-Item -LiteralPath (Join-Path $root 'speech.rnnn') (Join-Path $target 'speech.rnnn') -Force
     # last, so mpv never loads a half-finished install
     Copy-Item -LiteralPath (Join-Path $root 'subfit.lua') (Join-Path $target 'main.lua') -Force
     Say (T "Eklenti kuruldu: $target" "Script installed: $target") Green
@@ -249,6 +251,23 @@ function Install-All {
     Say (T 'Kurulum bitti. Nuvio''yu açıp bir video başlat.' 'Installation finished. Open Nuvio and play something.') Green
 }
 
+function Update-Script {
+    $work = Join-Path ([IO.Path]::GetTempPath()) "nuvio-subsync-update-$PID"
+    try {
+        New-Item -ItemType Directory -Force $work | Out-Null
+        Say (T 'Son sürüm indiriliyor...' 'Downloading the newest version...')
+        $zip = Join-Path $work 'new.zip'
+        (New-Object Net.WebClient).DownloadFile('https://github.com/ducky440/nuvio-mpv-subsync/archive/refs/heads/main.zip', $zip)
+        [IO.Compression.ZipFile]::ExtractToDirectory($zip, $work)
+        $setup = Join-Path $work 'nuvio-mpv-subsync-main/windows/setup.ps1'
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $setup -ScriptOnly
+        if ($LASTEXITCODE) { throw (T 'Güncelleme kurulamadı.' 'The update could not be installed.') }
+        Say (T 'Güncellendi. Açık mpv pencerelerini kapatıp yeniden aç.' 'Updated. Close and reopen any mpv window.') Green
+    } finally {
+        if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
+    }
+}
+
 function Uninstall-All {
     $target = Join-Path (Join-Path (Get-MpvConfigDir (Find-Mpv)) 'scripts') 'nuvio-subsync'
     foreach ($folder in $target, $cacheDir) {
@@ -272,7 +291,10 @@ function Uninstall-All {
 }
 
 try {
-    if ($Uninstall) { Uninstall-All } else { Install-All }
+    if ($Uninstall) { Uninstall-All }
+    elseif ($Update) { Update-Script }
+    elseif ($ScriptOnly) { Install-Script (Find-Mpv) }
+    else { Install-All }
 } catch {
     Say "$(T 'HATA' 'ERROR'): $($_.Exception.Message)" Red
     exit 1

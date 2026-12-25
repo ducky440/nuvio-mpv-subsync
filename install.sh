@@ -12,7 +12,7 @@ for c in mpv ffmpeg ffprobe python3 flatpak; do
 done
 
 mkdir -p "$dest" "$(dirname "$wrapper")"
-cp "$here/subfit.py" "$here/subfit.lua" "$dest/"
+cp "$here/subfit.py" "$here/speech.rnnn" "$here/subfit.lua" "$dest/"
 touch "$conf"
 grep -qxF "script=$dest/subfit.lua" "$conf" || printf '\n# Subtitle sync\nscript=%s/subfit.lua\n' "$dest" >> "$conf"
 
@@ -26,5 +26,5 @@ EOF
 fi
 flatpak override --user --filesystem=/tmp --talk-name=org.freedesktop.Flatpak "$app"
 
-echo "Installed. Restart Nuvio and choose this file as the custom player:"
+echo "Version $(python3 -I "$dest/subfit.py" --version) installed. Restart Nuvio and choose this file as the custom player:"
 echo "  $wrapper"

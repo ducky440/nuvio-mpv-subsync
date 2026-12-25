@@ -26,13 +26,19 @@ This guide is for Linux. The Windows guide is at the end.
 
 IF A SCENE IS OFF
    Press y just as a line is spoken, pick the line you heard with the arrow keys, press Enter.
-   Esc cancels. Alt+s runs the whole sync again.
+   The scene moves at once; a few seconds later the whole video follows. The correction is remembered.
+   Esc cancels. Alt+y switches to another synced subtitle. Alt+s starts again from scratch.
+
+UPDATE
+   Run ./update.sh in the nuvio-mpv-subsync folder.
 
 TROUBLESHOOTING
    - No message appears: ~/.config/mpv/nuvio.conf must contain a script= line.
    - mpv does not open: run install.sh again, then fully close and reopen Nuvio.
    - "No confident match": no suitable subtitle was found, or the match was weak.
      Select a subtitle with j and time it by hand with y.
+
+   - Anything else: ~/.cache/nuvio-subfit/subfit.log shows what happened. It contains no links.
 
 UNINSTALL
    Remove the script= line from ~/.config/mpv/nuvio.conf.
@@ -54,4 +60,7 @@ WINDOWS (TRIED ON ONE WINDOWS 11 COMPUTER)
      (with a portable mpv: portable_config\scripts\nuvio-subsync next to mpv.exe)
    - Run install.bat again; it is safe to repeat.
 
+   - The log is %LOCALAPPDATA%\nuvio-subfit\subfit.log
+
+   Update: run update.bat.
    Uninstall: run uninstall.bat.

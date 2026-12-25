@@ -1,0 +1,29 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Install ffmpeg
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Run the installer (also provides ffmpeg)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          .\windows\setup.ps1 -ScriptOnly
+          $target = "$env:APPDATA\mpv\scripts\nuvio-subsync"
+          & "$target\python\python.exe" -I "$target\subfit.py" --version
+          if ($LASTEXITCODE) { exit 1 }
+          if (Test-Path "$target\ffmpeg") { "$target\ffmpeg" >> $env:GITHUB_PATH }
+      - run: python -m unittest discover -v tests

@@ -12,10 +12,15 @@ Unofficial: not affiliated with Nuvio or mpv.
 
 - Collects subtitles in your preferred language from the addons installed in Nuvio and drops broken ones.
 - Times the subtitle to the current scene first, then fits the whole video in the background.
+- Recognises subtitles made for another frame rate (such as 25 fps for a 23.976 fps video).
 - Handles offsets that change during the video (different cuts, ad breaks), not only a constant delay.
 - Uses the subtitle embedded in the video as a reference and checks the result against the audio. If there is none, or it is wrong, it uses the audio alone.
 - Leaves the subtitle alone when it is not confident.
-- Remembers the result, so reopening the same file takes a few seconds.
+- Falls back to the second subtitle language set in Nuvio when there is nothing in the first.
+- Checks a subtitle embedded in your language too: one that is incomplete or out of sync is replaced if a better one is found.
+- Reads SRT, WebVTT and ASS/SSA, also inside zip or gz files, repairs garbled Turkish letters and removes adverts.
+- Remembers the result and your corrections, so reopening the same file takes a few seconds.
+- Shows how confident it is. Messages are in Turkish or English, following the subtitle language in Nuvio.
 
 ## Requirements
 
@@ -66,22 +71,36 @@ fixed SHA256 values. Your own mpv settings are not changed, and the script only 
 | Key | Action |
 |---|---|
 | none | Sync starts by itself when a video opens |
-| `y` | Press as a line is spoken, then pick that line from the list; the subtitle moves to match |
+| `y` | Press as a line is spoken, then pick that line from the list; the subtitle moves to match, first here and then in the whole video |
+| `Alt+y` | Next synced subtitle, if you do not like the translation (up to 5) |
 | `Alt+s` | Run the sync again from scratch |
 
-A manual fix on top of the automatic timing only affects that stretch. The automatic timing takes over again at the next change.
+A pick made with `y` is remembered for that video. `Alt+s` clears it.
+
+To hide sound notes such as `[door creaks]`, add this line to `~/.config/mpv/nuvio.conf` (Windows: `mpv.conf`):
+
+```
+script-opts-append=subfit-remove_sdh=yes
+```
+
+## Update
+
+Linux: `./update.sh`. Windows: `update.bat`.
 
 ## Limits
 
 - Tested on a handful of TV episodes, with Turkish subtitles. Films, very large files and other languages are untested.
 - On a 4 GB episode the first adjustment took about 13-18 seconds and the full fit about 70 seconds. This depends on your connection.
+- These times were measured with version 1.0. Version 1.1 reads less, but has not been timed on a real stream yet.
 - A few lines can be off around points where the offset jumps. Use `y` there.
-- Parts of the video are downloaded a second time for sampling.
+- Parts of the video are downloaded a second time for sampling: 21-27% of a 45-minute test file, more when the match is unclear.
+- Stereo sound with loud music is the hardest case; the confidence is then shown as low.
 
 ## Privacy
 
 Syncing runs on your computer. The tool contacts only the addons installed in Nuvio, the address of the video, and Cinemeta
-(to look up a title when Nuvio's records do not contain its ID). While syncing it only reads Nuvio's settings files.
+(to look up a title when Nuvio's records do not contain its ID). `update.sh` and `update.bat` contact GitHub, only when you run them.
+Results and a small log are kept in `~/.cache/nuvio-subfit` (Windows: `%LOCALAPPDATA%\nuvio-subfit`). Links are never written to the log. While syncing it only reads Nuvio's settings files.
 The Windows installer changes the player settings (and the subtitle language, if none is set) only if you answer yes.
 
 ## Uninstall
@@ -89,6 +108,15 @@ The Windows installer changes the player settings (and the subtitle language, if
 **Windows:** run `uninstall.bat`.
 
 **Linux:** remove the `script=` line from `~/.config/mpv/nuvio.conf`, then delete `~/.config/mpv/nuvio` and `~/.cache/nuvio-subfit`.
+
+## Tests
+
+`python3 -m unittest discover tests` checks the sync on made-up sound. `tests/mpv_run.py` drives a real mpv.
+
+## License
+
+[MIT](LICENSE). `speech.rnnn` is the "beguiling-drafter" model from
+[GregorR/rnnoise-models](https://github.com/GregorR/rnnoise-models), whose author states that the models are not subject to copyright.
 
 ---
 Built with Claude Code.
